@@ -1,0 +1,199 @@
+#include <stdio.h>
+#include <string.h>
+#include <time.h>
+
+/* ================= STRUCTURES ================= */
+typedef struct {
+    int id;
+    char name[100];
+    float buyPrice;
+    float rentPrice;
+    int quantity;
+} Book;
+
+typedef struct {
+    char name[100];
+    float price;
+    char type[10];
+} CartItem;
+
+typedef struct {
+    char username[50];
+    char bookName[100];
+    char type[20];
+    float amount;
+    char date[50];
+} Transaction;
+
+/* ================= GLOBALS ================= */
+#define MAX_BOOKS 10
+#define MAX_CART 10
+#define MAX_TRANSACTIONS 50
+
+Book books[MAX_BOOKS] = {
+    {1, "C Programming", 500, 100, 5},
+    {2, "Data Structures", 600, 120, 3},
+    {3, "Algorithms", 700, 150, 2}
+};
+
+CartItem cart[MAX_CART];
+Transaction transactions[MAX_TRANSACTIONS];
+
+int bookCount = 3;
+int cartCount = 0;
+int transactionCount = 0;
+
+/* ================= HELPERS ================= */
+char* getCurrentTime() {
+    time_t t = time(NULL);
+    static char buffer[50];
+    strftime(buffer, sizeof(buffer), "%Y-%m-%d %H:%M:%S", localtime(&t));
+    return buffer;
+}
+
+/* ================= CART FUNCTIONS ================= */
+void viewBooks() {
+    printf("\nAvailable Books:\n");
+    for(int i=0;i<bookCount;i++) {
+        printf("%d. %s | Buy: %.2f | Rent: %.2f | Qty: %d\n",
+               books[i].id, books[i].name,
+               books[i].buyPrice, books[i].rentPrice,
+               books[i].quantity);
+    }
+}
+
+void addToCart(int id, char type[]) {
+    if(id < 1 || id > bookCount) {
+        printf("Invalid Book ID\n");
+        return;
+    }
+
+    if(books[id-1].quantity <= 0) {
+        printf("Out of stock\n");
+        return;
+    }
+
+    strcpy(cart[cartCount].name, books[id-1].name);
+    strcpy(cart[cartCount].type, type);
+
+    if(strcmp(type, "BUY") == 0)
+        cart[cartCount].price = books[id-1].buyPrice;
+    else
+        cart[cartCount].price = books[id-1].rentPrice;
+
+    cartCount++;
+    printf("Added to cart!\n");
+}
+
+void viewCart() {
+    if(cartCount == 0) {
+        printf("Cart is empty\n");
+        return;
+    }
+
+    printf("\n--- CART ---\n");
+    for(int i=0;i<cartCount;i++) {
+        printf("%d. %s | %s | %.2f\n",
+               i+1, cart[i].name, cart[i].type, cart[i].price);
+    }
+}
+
+void checkout(char username[]) {
+    if(cartCount == 0) {
+        printf("Cart is empty\n");
+        return;
+    }
+
+    float total = 0;
+    for(int i=0;i<cartCount;i++)
+        total += cart[i].price;
+
+    printf("\nTotal Amount: %.2f\n", total);
+
+    int choice;
+    printf("1. Cash\n2. Card\nChoice: ");
+    scanf("%d", &choice);
+
+    char payment[20];
+
+    if(choice == 1) {
+        strcpy(payment, "Cash");
+    } else if(choice == 2) {
+        strcpy(payment, "Card");
+        char card[20], cvv[5];
+        printf("Enter Card: ");
+        scanf("%s", card);
+        printf("Enter CVV: ");
+        scanf("%s", cvv);
+    } else {
+        printf("Invalid Payment\n");
+        return;
+    }
+
+    /* Save transactions */
+    for(int i=0;i<cartCount;i++) {
+        strcpy(transactions[transactionCount].username, username);
+        strcpy(transactions[transactionCount].bookName, cart[i].name);
+
+        sprintf(transactions[transactionCount].type, "%s (%s)",
+                cart[i].type, payment);
+
+        transactions[transactionCount].amount = cart[i].price;
+        strcpy(transactions[transactionCount].date, getCurrentTime());
+
+        transactionCount++;
+    }
+
+    /* Reduce quantity */
+    for(int i=0;i<cartCount;i++) {
+        for(int j=0;j<bookCount;j++) {
+            if(strcmp(cart[i].name, books[j].name) == 0) {
+                books[j].quantity--;
+            }
+        }
+    }
+
+    printf("Checkout successful!\n");
+
+    cartCount = 0; // clear cart
+}
+
+/* ================= MAIN ================= */
+int main() {
+    int choice, id;
+    char username[] = "user1";
+
+    while(1) {
+        printf("\n1. View Books\n2. Buy\n3. Rent\n4. View Cart\n5. Checkout\n6. Exit\n");
+        printf("Choice: ");
+        scanf("%d", &choice);
+
+        switch(choice) {
+            case 1:
+                viewBooks();
+                break;
+            case 2:
+                viewBooks();
+                printf("Enter Book ID: ");
+                scanf("%d", &id);
+                addToCart(id, "BUY");
+                break;
+            case 3:
+                viewBooks();
+                printf("Enter Book ID: ");
+                scanf("%d", &id);
+                addToCart(id, "RENT");
+                break;
+            case 4:
+                viewCart();
+                break;
+            case 5:
+                checkout(username);
+                break;
+            case 6:
+                return 0;
+            default:
+                printf("Invalid choice\n");
+        }
+    }
+}
